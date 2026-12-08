@@ -3,6 +3,7 @@ package planner
 import (
 	"fmt"
 	"math"
+	"math/bits"
 )
 
 type Relation struct {
@@ -128,5 +129,36 @@ func Brute(base []*Path, ndv float64, c Costs) Result {
 		}
 	}
 	visit(0)
+	return result
+}
+
+// V7: left-deep DP over subsets. One best path per subset is valid only in
+// this toy model (same output rows and no interesting physical properties).
+func Dynamic(base []*Path, ndv float64, c Costs) Result {
+	var result Result
+	n := len(base)
+	if n == 0 || n > 20 {
+		return result
+	}
+	end := uint64(1) << n
+	memo := make(map[uint64]*Path)
+	for i, p := range base {
+		memo[uint64(1)<<i] = p
+	}
+	for mask := uint64(1); mask < end; mask++ {
+		if bits.OnesCount64(mask) < 2 {
+			continue
+		}
+		for i := 0; i < n; i++ {
+			bit := uint64(1) << i
+			if mask&bit == 0 {
+				continue
+			}
+			p := Join(memo[mask^bit], base[i], ndv, c)
+			memo[mask] = Cheapest(memo[mask], p)
+			result.Evaluated++
+		}
+	}
+	result.Plan = memo[end-1]
 	return result
 }

@@ -13,4 +13,7 @@ func main() {
 	r0 := planner.Brute(base,1000,c)
 	fmt.Printf("brute: evaluated=%d\n",r0.Evaluated)
 	fmt.Print(r0.Plan.Explain(""))
+	r1 := planner.Dynamic(base,1000,c)
+	fmt.Printf("dynamic: evaluated=%d\n",r1.Evaluated)
+	fmt.Print(r1.Plan.Explain(""))
 }

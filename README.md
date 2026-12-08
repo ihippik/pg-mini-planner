@@ -1,6 +1,6 @@
-# pg-mini-planner — v6
+# pg-mini-planner — v7
 
-Add join algorithms and exhaustive ordering.
+Search join subsets with dynamic programming.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 

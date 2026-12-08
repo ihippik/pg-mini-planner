@@ -13,4 +13,5 @@ func TestStage(t *testing.T) {
 	base:=[]*Path{Seq(r,.001,1,DefaultCosts()),Seq(r,.002,1,DefaultCosts())}
 	a:=Brute(base,1000,DefaultCosts())
 	if a.Plan==nil || a.Evaluated!=2 {t.Fatal("brute")}
+	if Dynamic(base,1000,DefaultCosts()).Plan.Total!=a.Plan.Total {t.Fatal("dynamic")}
 }
