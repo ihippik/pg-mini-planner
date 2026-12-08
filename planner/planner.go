@@ -24,3 +24,15 @@ func (p *Path) Explain(indent string) string {
 
 // V0: a single legal access method.
 func Naive(r Relation) *Path { return &Path{Name: "Seq Scan on " + r.Name, Rows: r.Rows} }
+
+type Costs struct{ Seq, Random, Tuple, Operator, IndexTuple float64 }
+
+func DefaultCosts() Costs { return Costs{1, 4, .01, .0025, .005} }
+
+// V1: simplified sequential scan cost, excluding projection and parallelism.
+func Seq(r Relation, selectivity, quals float64, c Costs) *Path {
+	p := Naive(r)
+	p.Rows *= selectivity
+	p.Total = r.Pages*c.Seq + r.Rows*(c.Tuple+quals*c.Operator)
+	return p
+}

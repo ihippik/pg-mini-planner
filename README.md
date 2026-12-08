@@ -1,6 +1,6 @@
-# pg-mini-planner — v0
+# pg-mini-planner — v1
 
-Start with a sequential scan.
+Estimate sequential scan cost.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 
