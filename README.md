@@ -1,6 +1,6 @@
-# pg-mini-planner — v4
+# pg-mini-planner — v5
 
-Demonstrate independence estimation error.
+Account for functional dependencies.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 

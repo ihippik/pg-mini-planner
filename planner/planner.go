@@ -78,3 +78,4 @@ func (s Stats) Eq(v int) float64 {
 
 // V4/V5: compatible equality predicates and directed functional dependence.
 func Independent(a, b float64) float64  { return a * b }
+func Dependent(a, b, d float64) float64 { return a * (d + (1-d)*b) }
