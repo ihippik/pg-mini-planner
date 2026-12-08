@@ -10,4 +10,7 @@ func TestStage(t *testing.T) {
 	if (Stats{Distinct:100,MCV:map[int]float64{42:.8}}).Eq(42) != .8 { t.Fatal("MCV") }
 	if Independent(.5,.5) != .25 { t.Fatal("independence") }
 	if Dependent(.01,.01,1) != .01 { t.Fatal("dependency") }
+	base:=[]*Path{Seq(r,.001,1,DefaultCosts()),Seq(r,.002,1,DefaultCosts())}
+	a:=Brute(base,1000,DefaultCosts())
+	if a.Plan==nil || a.Evaluated!=2 {t.Fatal("brute")}
 }

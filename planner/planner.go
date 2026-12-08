@@ -79,3 +79,54 @@ func (s Stats) Eq(v int) float64 {
 // V4/V5: compatible equality predicates and directed functional dependence.
 func Independent(a, b float64) float64  { return a * b }
 func Dependent(a, b, d float64) float64 { return a * (d + (1-d)*b) }
+
+// V6: synthetic inner equijoins with one shared key and fixed NDV.
+// This deliberately omits sorting, parameterized paths, skew and spills.
+func Join(a, b *Path, ndv float64, c Costs) *Path {
+	rows := a.Rows * b.Rows / math.Max(1, ndv)
+	nested := &Path{Name: "Nested Loop", Rows: rows, Startup: a.Startup + b.Startup, Total: a.Total + a.Rows*b.Total + a.Rows*b.Rows*c.Operator, Children: []*Path{a, b}}
+	hash := &Path{Name: "Hash Join", Rows: rows, Startup: a.Startup + b.Total + b.Rows*c.Operator, Total: a.Total + b.Total + (a.Rows+b.Rows)*c.Operator + rows*c.Tuple, Children: []*Path{a, b}}
+	nested.Total += rows * c.Tuple
+	return Cheapest(nested, hash)
+}
+func orderPlan(base []*Path, order []int, ndv float64, c Costs) *Path {
+	if len(order) == 0 {
+		return nil
+	}
+	p := base[order[0]]
+	for _, i := range order[1:] {
+		p = Join(p, base[i], ndv, c)
+	}
+	return p
+}
+
+type Result struct {
+	Plan      *Path
+	Evaluated int
+}
+
+func Brute(base []*Path, ndv float64, c Costs) Result {
+	var result Result
+	if len(base) == 0 || len(base) > 10 {
+		return result
+	}
+	order := make([]int, len(base))
+	for i := range order {
+		order[i] = i
+	}
+	var visit func(int)
+	visit = func(k int) {
+		if k == len(order) {
+			result.Plan = Cheapest(result.Plan, orderPlan(base, order, ndv, c))
+			result.Evaluated++
+			return
+		}
+		for i := k; i < len(order); i++ {
+			order[k], order[i] = order[i], order[k]
+			visit(k + 1)
+			order[k], order[i] = order[i], order[k]
+		}
+	}
+	visit(0)
+	return result
+}

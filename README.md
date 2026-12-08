@@ -1,6 +1,6 @@
-# pg-mini-planner — v5
+# pg-mini-planner — v6
 
-Account for functional dependencies.
+Add join algorithms and exhaustive ordering.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 
