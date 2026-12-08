@@ -54,3 +54,24 @@ func Cheapest(paths ...*Path) *Path {
 	}
 	return best
 }
+
+// V3: MCV and uniform residual mass. Distinct is an absolute count.
+type Stats struct {
+	Distinct, NullFrac float64
+	MCV                map[int]float64
+}
+
+func (s Stats) Eq(v int) float64 {
+	if f, ok := s.MCV[v]; ok {
+		return f
+	}
+	mass := 1 - s.NullFrac
+	for _, f := range s.MCV {
+		mass -= f
+	}
+	n := s.Distinct - float64(len(s.MCV))
+	if n <= 0 {
+		return 0
+	}
+	return math.Max(0, mass/n)
+}

@@ -6,8 +6,7 @@ import (
 )
 func main() {
 	r := planner.Relation{Name:"users",Rows:1e6,Pages:10000}
-	c := planner.DefaultCosts()
-	a,b := planner.Seq(r,.001,1,c),planner.Index(r,.001,c)
-	fmt.Print(a.Explain(""),b.Explain(""))
-	fmt.Print("Winner: ",planner.Cheapest(a,b).Explain(""))
+	s := (planner.Stats{Distinct:100,MCV:map[int]float64{42:.8}}).Eq(42)
+	c:=planner.DefaultCosts()
+	fmt.Print(planner.Cheapest(planner.Seq(r,s,1,c),planner.Index(r,s,c)).Explain(""))
 }

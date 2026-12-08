@@ -1,6 +1,6 @@
-# pg-mini-planner — v2
+# pg-mini-planner — v3
 
-Generate and compare index paths.
+Estimate selectivity with MCV statistics.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 
