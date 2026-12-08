@@ -1,6 +1,6 @@
-# pg-mini-planner — v1
+# pg-mini-planner — v2
 
-Estimate sequential scan cost.
+Generate and compare index paths.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 

@@ -2,6 +2,7 @@ package planner
 
 import (
 	"fmt"
+	"math"
 )
 
 type Relation struct {
@@ -35,4 +36,21 @@ func Seq(r Relation, selectivity, quals float64, c Costs) *Path {
 	p.Rows *= selectivity
 	p.Total = r.Pages*c.Seq + r.Rows*(c.Tuple+quals*c.Operator)
 	return p
+}
+
+// V2: illustrative index I/O model, not PostgreSQL's cost_index algorithm.
+func Index(r Relation, s float64, c Costs) *Path {
+	rows := r.Rows * s
+	startup := 3 * c.Random
+	pages := math.Min(r.Pages, rows)
+	return &Path{Name: "Index Scan on " + r.Name, Rows: rows, Startup: startup, Total: startup + pages*c.Random + rows*(c.Tuple+c.IndexTuple+c.Operator)}
+}
+func Cheapest(paths ...*Path) *Path {
+	var best *Path
+	for _, p := range paths {
+		if p != nil && (best == nil || p.Total < best.Total) {
+			best = p
+		}
+	}
+	return best
 }
