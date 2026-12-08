@@ -1,0 +1,12 @@
+CREATE TABLE tenant_events AS SELECT i AS id, CASE WHEN i<=900000 THEN 1 ELSE 2 END AS tenant_id,repeat('x',100) AS payload FROM generate_series(1,1000000) i;
+CREATE INDEX ON tenant_events(tenant_id);
+ANALYZE tenant_events;
+PREPARE q(int) AS SELECT * FROM tenant_events WHERE tenant_id=$1;
+SET plan_cache_mode=force_custom_plan;
+EXPLAIN EXECUTE q(1);
+EXPLAIN EXECUTE q(2);
+SET plan_cache_mode=force_generic_plan;
+EXPLAIN EXECUTE q(1);
+EXPLAIN EXECUTE q(2);
+RESET plan_cache_mode;
+DEALLOCATE q;

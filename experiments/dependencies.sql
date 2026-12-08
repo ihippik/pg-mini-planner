@@ -1,0 +1,6 @@
+CREATE TABLE events AS SELECT i%100 AS a,i%100 AS b FROM generate_series(1,1000000) i;
+ANALYZE events;
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM events WHERE a=42 AND b=42;
+CREATE STATISTICS events_stats (dependencies) ON a,b FROM events;
+ANALYZE events;
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM events WHERE a=42 AND b=42;
