@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"math/rand"
 )
 
 type Relation struct {
@@ -160,5 +161,61 @@ func Dynamic(base []*Path, ndv float64, c Costs) Result {
 		}
 	}
 	result.Plan = memo[end-1]
+	return result
+}
+
+// V8: seeded evolutionary search with order crossover and swap mutation.
+func Genetic(base []*Path, ndv float64, c Costs, seed int64, population, generations int) Result {
+	var result Result
+	n := len(base)
+	if n == 0 || population < 2 || generations < 1 {
+		return result
+	}
+	rng := rand.New(rand.NewSource(seed))
+	pop := make([][]int, population)
+	for i := range pop {
+		pop[i] = rng.Perm(n)
+	}
+	for g := 0; g < generations; g++ {
+		scores := make([]*Path, len(pop))
+		best := 0
+		for i, o := range pop {
+			scores[i] = orderPlan(base, o, ndv, c)
+			result.Plan = Cheapest(result.Plan, scores[i])
+			result.Evaluated++
+			if scores[i].Total < scores[best].Total {
+				best = i
+			}
+		}
+		pick := func() []int {
+			a, b := rng.Intn(population), rng.Intn(population)
+			if scores[a].Total < scores[b].Total {
+				return pop[a]
+			}
+			return pop[b]
+		}
+		next := make([][]int, population)
+		next[0] = append([]int(nil), pop[best]...)
+		for i := 1; i < population; i++ {
+			a, b := pick(), pick()
+			k := rng.Intn(n + 1)
+			child := append([]int(nil), a[:k]...)
+			used := make([]bool, n)
+			for _, x := range child {
+				used[x] = true
+			}
+			for _, x := range b {
+				if !used[x] {
+					child = append(child, x)
+				}
+			}
+			if rng.Float64() < .2 {
+				a, b := rng.Intn(n), rng.Intn(n)
+				child[a], child[b] = child[b], child[a]
+			}
+			next[i] = child
+		}
+		pop = next
+	}
 	return result
 }

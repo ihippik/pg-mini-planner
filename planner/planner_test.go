@@ -14,4 +14,5 @@ func TestStage(t *testing.T) {
 	a:=Brute(base,1000,DefaultCosts())
 	if a.Plan==nil || a.Evaluated!=2 {t.Fatal("brute")}
 	if Dynamic(base,1000,DefaultCosts()).Plan.Total!=a.Plan.Total {t.Fatal("dynamic")}
+	if Genetic(base,1000,DefaultCosts(),42,20,20).Plan==nil {t.Fatal("genetic")}
 }

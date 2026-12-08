@@ -1,6 +1,6 @@
-# pg-mini-planner — v7
+# pg-mini-planner — v8
 
-Search join subsets with dynamic programming.
+Add seeded genetic join search.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 
