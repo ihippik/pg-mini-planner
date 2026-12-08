@@ -219,3 +219,8 @@ func Genetic(base []*Path, ndv float64, c Costs, seed int64, population, generat
 	}
 	return result
 }
+
+// V9: simplified auto policy; generic < 0 means not yet estimated.
+func ChooseCustom(n int, averageCustom, generic float64) bool {
+	return n < 5 || (generic >= 0 && generic >= averageCustom)
+}

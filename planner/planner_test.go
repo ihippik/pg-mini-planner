@@ -1,18 +1,49 @@
 package planner
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
-func TestStage(t *testing.T) {
-	r := Relation{Name:"users",Rows:1e6,Pages:10000}
-	if Naive(r).Rows != 1e6 { t.Fatal("rows") }
-	if Seq(r,1,1,DefaultCosts()).Total != 22500 { t.Fatal("cost") }
-	if Cheapest(Seq(r,.001,1,DefaultCosts()),Index(r,.001,DefaultCosts())).Name != "Index Scan on users" { t.Fatal("choice") }
-	if (Stats{Distinct:100,MCV:map[int]float64{42:.8}}).Eq(42) != .8 { t.Fatal("MCV") }
-	if Independent(.5,.5) != .25 { t.Fatal("independence") }
-	if Dependent(.01,.01,1) != .01 { t.Fatal("dependency") }
-	base:=[]*Path{Seq(r,.001,1,DefaultCosts()),Seq(r,.002,1,DefaultCosts())}
-	a:=Brute(base,1000,DefaultCosts())
-	if a.Plan==nil || a.Evaluated!=2 {t.Fatal("brute")}
-	if Dynamic(base,1000,DefaultCosts()).Plan.Total!=a.Plan.Total {t.Fatal("dynamic")}
-	if Genetic(base,1000,DefaultCosts(),42,20,20).Plan==nil {t.Fatal("genetic")}
+func TestScan(t *testing.T) {
+	c := DefaultCosts()
+	r := Relation{"users", 1e6, 10000}
+	if Seq(r, 1, 1, c).Total != 22500 {
+		t.Fatal("cost")
+	}
+	if Cheapest(Seq(r, .001, 1, c), Index(r, .001, c)).Name != "Index Scan on users" {
+		t.Fatal("selective")
+	}
+}
+func TestStats(t *testing.T) {
+	s := Stats{100, 0, map[int]float64{42: .8}}
+	if s.Eq(42) != .8 || math.Abs(s.Eq(1)-.2/99) > 1e-12 {
+		t.Fatal("MCV")
+	}
+	if math.Abs(Independent(.01, .01)-.0001) > 1e-12 || Dependent(.01, .01, 1) != .01 {
+		t.Fatal("dependencies")
+	}
+}
+func TestSearch(t *testing.T) {
+	c := DefaultCosts()
+	var p []*Path
+	for _, n := range []float64{10, 200, 3000, 50} {
+		p = append(p, Seq(Relation{"t", n, n / 10}, 1, 0, c))
+	}
+	a, b := Brute(p, 100, c), Dynamic(p, 100, c)
+	if math.Abs(a.Plan.Total-b.Plan.Total) > 1e-8 {
+		t.Fatalf("brute=%v dp=%v", a.Plan.Total, b.Plan.Total)
+	}
+	g := Genetic(p, 100, c, 42, 20, 20)
+	if g.Plan.Total < a.Plan.Total-1e-8 {
+		t.Fatal("genetic below exhaustive")
+	}
+	if Genetic(p, 100, c, 42, 20, 20).Plan.Total != g.Plan.Total {
+		t.Fatal("seed")
+	}
+}
+func TestCache(t *testing.T) {
+	if !ChooseCustom(4, 100, 10) || ChooseCustom(5, 100, 90) || !ChooseCustom(5, 100, 100) {
+		t.Fatal("cache")
+	}
 }
