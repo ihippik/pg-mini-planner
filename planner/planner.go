@@ -75,3 +75,6 @@ func (s Stats) Eq(v int) float64 {
 	}
 	return math.Max(0, mass/n)
 }
+
+// V4/V5: compatible equality predicates and directed functional dependence.
+func Independent(a, b float64) float64  { return a * b }

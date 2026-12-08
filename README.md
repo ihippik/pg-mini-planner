@@ -1,6 +1,6 @@
-# pg-mini-planner — v3
+# pg-mini-planner — v4
 
-Estimate selectivity with MCV statistics.
+Demonstrate independence estimation error.
 
 Run: `go run ./cmd/demo` and `go test ./...`.
 
