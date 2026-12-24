@@ -24,9 +24,7 @@ const (
 func main() {
 	const (
 		argCount = 2
-		usage    = "usage: demo " + naiveDemo + "|" + seqDemo + "|" + indexDemo + "|" + statsDemo + "|" +
-			independentDemo + "|" + dependentDemo + "|" + bruteDemo + "|" + dynamicDemo + "|" +
-			geneticDemo + "|" + cacheDemo + "\n"
+		usage    = "usage: demo v0|v1|v2|v3|v4|v5|v6|v7|v8|v9\n"
 	)
 
 	output := usage
