@@ -1,60 +1,131 @@
+// Command demo illustrates the planner stages v0 through v9.
 package main
 
 import (
 	"fmt"
-	"github.com/ihippik/pg-mini-planner/planner"
 	"os"
+
+	"github.com/ihippik/pg-mini-planner/planner"
+)
+
+const (
+	naiveDemo       = "v0"
+	seqDemo         = "v1"
+	indexDemo       = "v2"
+	statsDemo       = "v3"
+	independentDemo = "v4"
+	dependentDemo   = "v5"
+	bruteDemo       = "v6"
+	dynamicDemo     = "v7"
+	geneticDemo     = "v8"
+	cacheDemo       = "v9"
 )
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Println("usage: demo v0|v1|v2|v3|v4|v5|v6|v7|v8|v9")
-		return
+	const (
+		argCount = 2
+		usage    = "usage: demo " + naiveDemo + "|" + seqDemo + "|" + indexDemo + "|" + statsDemo + "|" +
+			independentDemo + "|" + dependentDemo + "|" + bruteDemo + "|" + dynamicDemo + "|" +
+			geneticDemo + "|" + cacheDemo + "\n"
+	)
+
+	output := usage
+	if len(os.Args) == argCount {
+		output = run(os.Args[1])
 	}
-	c := planner.DefaultCosts()
-	r := planner.Relation{Name: "users", Rows: 1e6, Pages: 10000}
-	show := func(p *planner.Path) { fmt.Print(p.Explain("")) }
-	switch os.Args[1] {
-	case "v0":
-		show(planner.Naive(r))
-	case "v1":
-		show(planner.Seq(r, 1, 0, c))
-	case "v2", "v3":
-		s := .001
-		if os.Args[1] == "v3" {
-			s = (planner.Stats{Distinct: 100, MCV: map[int]float64{42: .8}}).Eq(42)
+
+	_, err := os.Stdout.WriteString(output)
+	if err != nil {
+		os.Exit(1)
+	}
+}
+
+func run(version string) string {
+	const (
+		rareSelectivity = .001
+		actualRows      = 10000
+		commonFrequency = .8
+		distinctValues  = 100
+		commonValue     = 42
+		userCount       = 1e6
+		userPages       = 10000
+		frequency       = .01
+	)
+
+	costs := planner.DefaultCosts()
+	users := planner.Relation{Name: "users", Rows: userCount, Pages: userPages}
+
+	switch version {
+	case naiveDemo:
+		return planner.Naive(users).Explain("")
+	case seqDemo:
+		return planner.Seq(users, 1, 0, costs).Explain("")
+	case indexDemo, statsDemo:
+		selectivity := rareSelectivity
+
+		if version == statsDemo {
+			stats := planner.Stats{
+				Distinct: distinctValues,
+				NullFrac: 0,
+				MCV:      map[int]float64{commonValue: commonFrequency},
+			}
+			selectivity = stats.Eq(commonValue)
 		}
-		a, b := planner.Seq(r, s, 1, c), planner.Index(r, s, c)
-		show(a)
-		show(b)
-		fmt.Println("Winner:")
-		show(planner.Cheapest(a, b))
-	case "v4", "v5":
-		s := planner.Independent(.01, .01)
-		if os.Args[1] == "v5" {
-			s = planner.Dependent(.01, .01, 1)
+
+		seq := planner.Seq(users, selectivity, 1, costs)
+		index := planner.Index(users, selectivity, costs)
+
+		return seq.Explain("") + index.Explain("") + "Winner:\n" + planner.Cheapest(seq, index).Explain("")
+	case independentDemo, dependentDemo:
+		selectivity := planner.Independent(frequency, frequency)
+		if version == dependentDemo {
+			selectivity = planner.Dependent(frequency, frequency, 1)
 		}
-		fmt.Printf("estimated=%.0f actual=10000\n", r.Rows*s)
-	case "v6", "v7", "v8":
-		var base []*planner.Path
-		for i, n := range []float64{100, 1000, 10000, 200, 300, 500} {
-			base = append(base, planner.Seq(planner.Relation{Name: fmt.Sprintf("t%d", i), Rows: n, Pages: n / 10}, 1, 0, c))
-		}
-		var result planner.Result
-		switch os.Args[1] {
-		case "v6":
-			result = planner.Brute(base, 1000, c)
-		case "v7":
-			result = planner.Dynamic(base, 1000, c)
-		case "v8":
-			result = planner.Genetic(base, 1000, c, 42, 24, 20)
-		}
-		fmt.Println("evaluated:", result.Evaluated)
-		show(result.Plan)
-	case "v9":
-		fmt.Println("custom before five:", planner.ChooseCustom(2, 100, 90))
-		fmt.Println("custom after five:", planner.ChooseCustom(5, 100, 90))
+
+		return fmt.Sprintf("estimated=%.0f actual=%d\n", users.Rows*selectivity, actualRows)
+	case bruteDemo, dynamicDemo, geneticDemo:
+		result := search(version, costs)
+
+		return fmt.Sprintf("evaluated: %d\n%s", result.Evaluated, result.Plan.Explain(""))
+	case cacheDemo:
+		const (
+			early   = 2
+			later   = 5
+			average = 100
+			generic = 90
+		)
+
+		return fmt.Sprintf("custom before five: %t\ncustom after five: %t\n",
+			planner.ChooseCustom(early, average, generic), planner.ChooseCustom(later, average, generic))
 	default:
-		fmt.Println("unknown version")
+		return "unknown version\n"
+	}
+}
+
+func search(version string, costs planner.Costs) planner.Result {
+	const (
+		rowsPerPage = 10
+		distinct    = 1000
+		seed        = 42
+		population  = 24
+		generations = 20
+	)
+
+	sizes := []float64{100, 1000, 10000, 200, 300, 500}
+
+	base := make([]*planner.Path, len(sizes))
+
+	for i, n := range sizes {
+		table := planner.Relation{Name: fmt.Sprintf("t%d", i), Rows: n, Pages: n / rowsPerPage}
+		base[i] = planner.Seq(table, 1, 0, costs)
+	}
+
+	switch version {
+	case bruteDemo:
+		return planner.Brute(base, distinct, costs)
+	case dynamicDemo:
+		return planner.Dynamic(base, distinct, costs)
+	default:
+		return planner.Genetic(base, distinct, costs, seed, population, generations)
 	}
 }

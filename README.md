@@ -4,6 +4,7 @@ A miniature PostgreSQL-inspired query planner in Go. Companion to the talk «Pos
 
 ```sh
 go test ./...
+golangci-lint run ./...  # v2.16.0
 go run ./cmd/demo v0
 go run ./cmd/demo v8
 ```
